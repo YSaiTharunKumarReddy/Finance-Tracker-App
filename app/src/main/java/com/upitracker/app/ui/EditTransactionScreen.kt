@@ -130,7 +130,7 @@ fun EditTransactionScreen(vm: FinanceViewModel, id: Long, onDone: () -> Unit) {
                 label = "Category",
                 selected = category,
                 options = Categorizer.DEFAULT_CATEGORIES,
-                optionLabel = { it },
+                optionLabel = { "${CategoryStyles.of(it).emoji}  $it" },
                 onSelect = { category = it },
                 modifier = Modifier.fillMaxWidth(),
             )

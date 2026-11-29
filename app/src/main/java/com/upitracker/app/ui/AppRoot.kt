@@ -78,6 +78,9 @@ fun AppRoot() {
                     onOpenAccount = { nav.navigate("account/$it") },
                     onAddTransaction = { nav.navigate("transaction/0") },
                     onOpenSettings = { nav.navigateToTab("settings") },
+                    onOpenTransaction = { nav.navigate("transaction/$it") },
+                    onOpenTransactions = { nav.navigateToTab("transactions") },
+                    onOpenMonthly = { nav.navigateToTab("summary") },
                 )
             }
             composable("transactions") {

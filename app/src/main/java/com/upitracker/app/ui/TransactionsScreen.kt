@@ -97,41 +97,10 @@ fun TransactionsScreen(vm: FinanceViewModel, onOpen: (Long) -> Unit, onAdd: () -
                         )
                     }
                     items(list, key = { it.id }) { t ->
-                        TransactionRow(t, accountNames[t.accountId], onClick = { onOpen(t.id) })
-                        HorizontalDivider()
+                        TransactionTile(t, accountNames[t.accountId], onClick = { onOpen(t.id) })
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun TransactionRow(t: TransactionEntity, accountName: String?, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.width(14.dp)) {
-            if (!t.reviewed) {
-                Box(Modifier.size(8.dp).background(MaterialTheme.colorScheme.tertiary, CircleShape))
-            }
-        }
-        Column(Modifier.weight(1f)) {
-            Text(
-                t.counterparty ?: if (t.direction == "CREDIT") "Money received" else "Payment",
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                listOfNotNull(t.category, accountName, Format.time(t.timestamp), t.sourceApp).joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Text(signedMoney(t.direction, t.amountPaise), color = amountColor(t.direction), fontWeight = FontWeight.SemiBold)
     }
 }

@@ -56,7 +56,7 @@ fun SettingsScreen(vm: FinanceViewModel) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             SetupCard(
-                title = "1. Bank SMS",
+                title = "💬  Bank SMS",
                 done = hasSms,
                 body = "Your bank sends an SMS for every UPI payment, with the account number and usually the balance. " +
                     "This is the most reliable source. Messages are read on this phone only.",
@@ -84,7 +84,7 @@ fun SettingsScreen(vm: FinanceViewModel) {
                 }
             }
             SetupCard(
-                title = "2. UPI app notifications",
+                title = "🔔  UPI app notifications",
                 done = notificationAccess,
                 body = "Reads payment notifications from Google Pay, PhonePe, Paytm, BHIM, CRED and MobiKwik to get payee names. " +
                     "Turn on \"UPI Tracker\" on the next screen.",
@@ -95,7 +95,7 @@ fun SettingsScreen(vm: FinanceViewModel) {
             }
             if (Permissions.isXiaomi()) {
                 SetupCard(
-                    title = "3. Keep running on MIUI",
+                    title = "🛡️  Keep running on MIUI",
                     done = null,
                     body = "Xiaomi, Redmi and Poco phones stop background apps. Allow Autostart for UPI Tracker, then in App info › " +
                         "Battery saver choose \"No restrictions\". Without this, payments may be missed while the app is closed.",
