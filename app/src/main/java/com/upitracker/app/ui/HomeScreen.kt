@@ -19,6 +19,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -101,6 +102,11 @@ fun HomeScreen(
                                 Text(Format.money(monthOut), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
                             }
                         }
+                        Spacer(Modifier.height(8.dp))
+                        // Most direct route to setting a balance: default account, or a new one.
+                        OutlinedButton(onClick = { onOpenAccount(accounts.firstOrNull()?.account?.id ?: 0L) }) {
+                            Text(if (accounts.isEmpty()) "Set your bank balance" else "Update balance")
+                        }
                         if (toReview > 0) {
                             Spacer(Modifier.height(8.dp))
                             Text(
@@ -138,7 +144,10 @@ fun HomeScreen(
                             ).joinToString(" · ")
                             if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall)
                         }
-                        Text(Format.money(item.balancePaise), style = MaterialTheme.typography.titleMedium)
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(Format.money(item.balancePaise), style = MaterialTheme.typography.titleMedium)
+                            TextButton(onClick = { onOpenAccount(item.account.id) }) { Text("Edit balance") }
+                        }
                     }
                 }
             }
