@@ -68,9 +68,24 @@ Needs JDK 17 and the Android SDK (API 34).
 
 GitHub Actions runs both on every push and pull request and uploads the APKs. Install `app-release.apk`.
 
-### Signing
+### Signing and updates
 
-For now the APK is signed with the CI machine's temporary debug key. That key can change between builds, so
-installing a newer build over an older one may fail with "App not installed"; uninstalling first deletes the app's
-data. Before relying on the app day to day, add a fixed signing key as GitHub Actions secrets (not committed to
-this public repo) so updates keep your data.
+Release APKs are signed with one fixed key stored as GitHub Actions secrets (it is never committed to this
+repository). Because every build uses the same key and a higher version number, a new APK installs straight over
+the old app and keeps all your data: download the newest `upi-tracker-apk`, open `app-release.apk`, tap **Update**.
+
+One-time setup (repository **Settings › Secrets and variables › Actions › New repository secret**):
+
+| Secret | Value |
+| --- | --- |
+| `SIGNING_KEYSTORE_BASE64` | the keystore file, base64-encoded |
+| `SIGNING_STORE_PASSWORD` | keystore password |
+| `SIGNING_KEY_ALIAS` | key alias |
+| `SIGNING_KEY_PASSWORD` | key password |
+
+Keep a private backup of the keystore and passwords. If the key is lost, the next build can't update the installed
+app, and you'd have to uninstall (losing data) to switch to a new key. Without these secrets CI still builds, but
+with a temporary key that doesn't update earlier installs.
+
+The build log's "Show release signing certificate" step prints the key's SHA-256 fingerprint, which should be the
+same on every run.

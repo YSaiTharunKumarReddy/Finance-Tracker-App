@@ -13,16 +13,31 @@ android {
         applicationId = "com.upitracker.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        // Each CI build gets a higher version so Android installs it as an update.
+        val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        versionCode = build
+        versionName = "0.1.$build"
+    }
+
+    // Fixed release key, supplied by CI from GitHub Actions secrets (never committed).
+    // Same key on every build = new APKs install over the old app and keep its data.
+    val keystorePath: String? = System.getenv("SIGNING_KEYSTORE_PATH")
+    signingConfigs {
+        if (keystorePath != null) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("SIGNING_STORE_PASSWORD")
+                keyAlias = System.getenv("SIGNING_KEY_ALIAS")
+                keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Signed with the build machine's debug key so the CI-built APK installs directly.
-            // See README "Signing" for setting up a fixed key.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without the secrets (e.g. a local build) fall back to the debug key.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 
