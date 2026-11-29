@@ -54,7 +54,12 @@ run_flow() {
   adb shell cmd uimode night "$theme"
   adb shell am start -W -n "$PKG/.MainActivity" > /dev/null
   sleep 4
-  show "$theme-1-home";           expect "Total balance"; expect "This month"; expect "Add your first account"
+  show "$theme-1-home";           expect "Total balance"
+  # Lower Home sections are only on screen after scrolling.
+  adb shell input swipe 500 1800 500 600 400; adb shell input swipe 500 1800 500 600 400
+  show "$theme-1b-home-scrolled"; expect "This month"; expect "Recent"
+  adb shell input swipe 500 600 500 1800 400; adb shell input swipe 500 600 500 1800 400
+  sleep 1
   tap "Transactions"; show "$theme-2-transactions"; expect "To check"
   tap "Monthly";      show "$theme-3-monthly";      expect "Money in"
   tap "Settings";     show "$theme-4-settings";     expect "Bank SMS"
