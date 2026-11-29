@@ -55,7 +55,7 @@ run_flow() {
   adb shell am start -W -n "$PKG/.MainActivity" > /dev/null
   sleep 4
   show "$theme-1-home";           expect "Total balance"
-  tap "Transactions"; show "$theme-2-transactions"; expect "Search payee"
+  tap "Transactions"; show "$theme-2-transactions"; expect "To check"
   tap "Monthly";      show "$theme-3-monthly";      expect "Money in"
   tap "Settings";     show "$theme-4-settings";     expect "Bank SMS"
   tap "Home";         show "$theme-5-home-again";   expect "Total balance"
