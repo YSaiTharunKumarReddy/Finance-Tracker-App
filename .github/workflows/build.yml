@@ -90,6 +90,9 @@ jobs:
   ui-smoke:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write   # to delete the temporary debug APK artifact afterwards
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -115,9 +118,18 @@ jobs:
           disable-animations: true
           script: bash .github/scripts/ui-smoke.sh apk/app-debug.apk
 
+      # Screenshots are only kept when the check fails, to help debugging.
       - name: Upload screenshots
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: emulator-screens
           path: screens/
+
+      # Leave only upi-tracker-apk on the run page.
+      - name: Remove temporary debug APK
+        if: always()
+        uses: geekyeggo/delete-artifact@v5
+        with:
+          name: ci-debug-apk
+          failOnError: false
