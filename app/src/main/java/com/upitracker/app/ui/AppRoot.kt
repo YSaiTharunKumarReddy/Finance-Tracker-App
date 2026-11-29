@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -33,6 +34,19 @@ private val tabs = listOf(
     Tab("settings", "Settings", Icons.Filled.Settings),
 )
 
+/**
+ * Switches bottom tabs: clears everything above Home, then shows the tab.
+ * No saveState/restoreState on purpose: with them, a screen pushed on top of Home (e.g. Settings
+ * opened from the setup card) was saved as part of Home's state and restored whenever Home was
+ * tapped, so the Home tab kept showing Settings.
+ */
+private fun NavHostController.navigateToTab(route: String) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) { inclusive = false }
+        launchSingleTop = true
+    }
+}
+
 @Composable
 fun AppRoot() {
     val vm: FinanceViewModel = viewModel()
@@ -48,13 +62,7 @@ fun AppRoot() {
                     tabs.forEach { tab ->
                         NavigationBarItem(
                             selected = currentRoute == tab.route,
-                            onClick = {
-                                nav.navigate(tab.route) {
-                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
+                            onClick = { nav.navigateToTab(tab.route) },
                             icon = { Icon(tab.icon, contentDescription = null) },
                             label = { Text(tab.label) },
                         )
@@ -69,7 +77,7 @@ fun AppRoot() {
                     vm = vm,
                     onOpenAccount = { nav.navigate("account/$it") },
                     onAddTransaction = { nav.navigate("transaction/0") },
-                    onOpenSettings = { nav.navigate("settings") { launchSingleTop = true } },
+                    onOpenSettings = { nav.navigateToTab("settings") },
                 )
             }
             composable("transactions") {
