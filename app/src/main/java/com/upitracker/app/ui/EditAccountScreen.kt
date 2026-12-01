@@ -103,7 +103,7 @@ fun EditAccountScreen(vm: FinanceViewModel, id: Long, onDone: () -> Unit) {
                 Switch(checked = isDefault, onCheckedChange = { isDefault = it })
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Button(
+            BouncyButton(
                 onClick = {
                     val paise = Format.parseMoney(balance.ifBlank { "0" })
                     when {
@@ -135,13 +135,13 @@ fun EditAccountScreen(vm: FinanceViewModel, id: Long, onDone: () -> Unit) {
             title = { Text("Delete this account?") },
             text = { Text("All of its transactions will be deleted too. This can't be undone.") },
             confirmButton = {
-                TextButton(onClick = {
+                BouncyTextButton(onClick = {
                     vm.deleteAccount(id)
                     confirmDelete = false
                     onDone()
                 }) { Text("Delete") }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+            dismissButton = { BouncyTextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
         )
     }
 }

@@ -140,7 +140,7 @@ fun EditTransactionScreen(vm: FinanceViewModel, id: Long, onDone: () -> Unit) {
                     Text("Use this category for future payments to/from this payee")
                 }
             }
-            OutlinedButton(onClick = {
+            BouncyOutlinedButton(onClick = {
                 val cal = Calendar.getInstance().apply { timeInMillis = timestamp }
                 DatePickerDialog(context, { _, y, m, d ->
                     cal.set(y, m, d)
@@ -160,7 +160,7 @@ fun EditTransactionScreen(vm: FinanceViewModel, id: Long, onDone: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             )
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Button(
+            BouncyButton(
                 onClick = {
                     val paise = Format.parseMoney(amount)
                     when {
@@ -217,13 +217,13 @@ fun EditTransactionScreen(vm: FinanceViewModel, id: Long, onDone: () -> Unit) {
             title = { Text("Delete this transaction?") },
             text = { Text("The account balance will be recalculated without it.") },
             confirmButton = {
-                TextButton(onClick = {
+                BouncyTextButton(onClick = {
                     original?.let { vm.deleteTransaction(it) }
                     confirmDelete = false
                     onDone()
                 }) { Text("Delete") }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+            dismissButton = { BouncyTextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
         )
     }
 }

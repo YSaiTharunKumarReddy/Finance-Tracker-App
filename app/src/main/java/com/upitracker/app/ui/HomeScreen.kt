@@ -39,7 +39,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import com.upitracker.app.data.TransactionEntity
+import com.upitracker.app.ui.theme.HeroGold
+import com.upitracker.app.ui.theme.HeroInk
+import com.upitracker.app.ui.theme.HeroMint
+import com.upitracker.app.ui.theme.HeroPlum
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.upitracker.app.ui.theme.creditColor
 import com.upitracker.parser.Direction
 import java.util.Calendar
@@ -72,12 +89,24 @@ fun HomeScreen(
         .sortedByDescending { it.value }
     val toReview = transactions.count { !it.reviewed }
     val accountNames = accounts.associate { it.account.id to it.account.name }
+    val entrance = rememberAppearTracker()
+    val haptic = rememberHaptic()
+    val scope = rememberCoroutineScope()
+    // A band of light that sweeps across the balance card when Home opens and when it is tapped.
+    val sheen = remember { Animatable(-0.6f) }
+    LaunchedEffect(Unit) {
+        delay(350)
+        sheen.animateTo(1.6f, tween(1100, easing = LinearOutSlowInEasing))
+    }
 
     ScreenScaffold(
         title = "UPI Tracker",
         floatingActionButton = {
+            val fabSource = remember { MutableInteractionSource() }
             ExtendedFloatingActionButton(
-                onClick = onAddTransaction,
+                onClick = { haptic(); onAddTransaction() },
+                interactionSource = fabSource,
+                modifier = Modifier.pressScale(fabSource, 0.9f),
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                 text = { Text("Add") },
             )
@@ -92,34 +121,58 @@ fun HomeScreen(
             item {
                 Box(
                     Modifier
+                        .appear(entrance, "hero", 0)
                         .padding(horizontal = 16.dp)
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(Brush.linearGradient(listOf(Color(0xFF1B5E20), Color(0xFF00897B))))
-                        .padding(20.dp),
+                        .bounceClick(scaleDown = 0.97f, tilt = true, shape = RoundedCornerShape(28.dp)) {
+                            scope.launch {
+                                sheen.snapTo(-0.6f)
+                                sheen.animateTo(1.6f, tween(900, easing = LinearOutSlowInEasing))
+                            }
+                        }
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(Brush.linearGradient(listOf(HeroInk, HeroPlum)))
+                        .drawBehind {
+                            // Soft glowing orbs behind the numbers.
+                            drawCircle(HeroGold.copy(alpha = 0.22f), radius = size.height * 0.75f, center = Offset(size.width * 1.02f, -size.height * 0.15f))
+                            drawCircle(HeroMint.copy(alpha = 0.12f), radius = size.height * 0.55f, center = Offset(-size.width * 0.05f, size.height * 1.1f))
+                        }
+                        .drawWithContent {
+                            drawContent()
+                            val x = sheen.value * size.width
+                            val band = 110.dp.toPx()
+                            drawRect(
+                                Brush.linearGradient(
+                                    listOf(Color.Transparent, Color.White.copy(alpha = 0.16f), Color.Transparent),
+                                    start = Offset(x - band, 0f),
+                                    end = Offset(x + band, size.height),
+                                ),
+                            )
+                        }
+                        .padding(22.dp),
                 ) {
                     Column {
-                        Text("Total balance", color = Color.White.copy(alpha = 0.85f))
+                        Text("Total balance", color = Color.White.copy(alpha = 0.7f), letterSpacing = 1.sp)
                         Text(
-                            Format.money(accounts.sumOf { it.balancePaise }),
+                            Format.money(animatedPaise(accounts.sumOf { it.balancePaise })),
                             color = Color.White,
-                            fontSize = 32.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontSize = 34.sp,
+                            fontWeight = FontWeight.ExtraBold,
                         )
                         Spacer(Modifier.height(12.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            HeroChip("⬇ In", Format.money(monthIn), Modifier.weight(1f))
-                            HeroChip("⬆ Out", Format.money(monthOut), Modifier.weight(1f))
+                            HeroChip("⬇ In", Format.money(animatedPaise(monthIn)), Modifier.weight(1f))
+                            HeroChip("⬆ Out", Format.money(animatedPaise(monthOut)), Modifier.weight(1f))
                         }
                         Spacer(Modifier.height(10.dp))
                         Text(
                             if (accounts.isEmpty()) "＋ Set your bank balance" else "✎ Update balance",
-                            color = Color.White,
-                            fontWeight = FontWeight.SemiBold,
+                            color = HeroInk,
+                            fontWeight = FontWeight.Bold,
                             modifier = Modifier
+                                .bounceClick(0.9f, shape = RoundedCornerShape(50)) { onOpenAccount(accounts.firstOrNull()?.account?.id ?: 0L) }
                                 .clip(RoundedCornerShape(50))
-                                .background(Color.White.copy(alpha = 0.2f))
-                                .clickable { onOpenAccount(accounts.firstOrNull()?.account?.id ?: 0L) }
+                                .background(Brush.horizontalGradient(listOf(HeroGold, Color(0xFFF6E2A8))))
                                 .padding(horizontal = 14.dp, vertical = 8.dp),
                         )
                     }
@@ -131,11 +184,12 @@ fun HomeScreen(
                 item {
                     Row(
                         Modifier
+                            .appear(entrance, "banner", 1)
                             .padding(horizontal = 16.dp)
                             .fillMaxWidth()
+                            .bounceClick(shape = RoundedCornerShape(16.dp), onClick = onOpenSettings)
                             .clip(RoundedCornerShape(16.dp))
                             .background(MaterialTheme.colorScheme.tertiaryContainer)
-                            .clickable(onClick = onOpenSettings)
                             .padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -163,24 +217,29 @@ fun HomeScreen(
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    items(accounts, key = { it.account.id }) { item ->
+                    itemsIndexed(accounts, key = { _, it -> it.account.id }) { i, item ->
                         AccountCard(
                             name = item.account.name,
                             subtitle = listOfNotNull(item.account.bank, item.account.last4?.let { "•• $it" }).joinToString("  ").ifBlank { null },
                             balancePaise = item.balancePaise,
                             brush = accountGradient(item.account.id),
                             badge = if (item.account.isDefault) "Default" else null,
-                            modifier = Modifier.width(260.dp).height(140.dp).clickable { onOpenAccount(item.account.id) },
+                            modifier = Modifier
+                                .appear(entrance, "acc-${item.account.id}", 2 + i)
+                                .width(260.dp)
+                                .height(140.dp)
+                                .bounceClick(0.94f, tilt = true, shape = RoundedCornerShape(20.dp)) { onOpenAccount(item.account.id) },
                         )
                     }
                     item(key = "add") {
                         Box(
                             Modifier
+                                .appear(entrance, "acc-add", 2 + accounts.size)
                                 .width(if (accounts.isEmpty()) 260.dp else 120.dp)
                                 .height(140.dp)
+                                .bounceClick(0.92f, shape = RoundedCornerShape(20.dp)) { onOpenAccount(0L) }
                                 .clip(RoundedCornerShape(20.dp))
-                                .border(2.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp))
-                                .clickable { onOpenAccount(0L) },
+                                .border(2.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp)),
                             contentAlignment = Alignment.Center,
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -201,13 +260,21 @@ fun HomeScreen(
                 SectionHeader("This month", action = "Details ›", onAction = onOpenMonthly)
             }
             item {
-                Card(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clickable(onClick = onOpenMonthly)) {
+                Card(
+                    Modifier
+                        .appear(entrance, "donut", 4)
+                        .padding(horizontal = 16.dp)
+                        .fillMaxWidth()
+                        .bounceClick(0.97f, shape = RoundedCornerShape(24.dp), onClick = onOpenMonthly),
+                    shape = RoundedCornerShape(24.dp),
+                ) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         DonutChart(
                             slices = slices,
                             centerTop = "Spent",
                             centerBottom = Format.money(monthOut),
                             modifier = Modifier.size(140.dp),
+                            animationKey = slices,
                         )
                         Spacer(Modifier.width(16.dp))
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -251,8 +318,13 @@ fun HomeScreen(
                     }
                 }
             }
-            items(transactions.take(6), key = { it.id }) { t ->
-                TransactionTile(t, accountNames[t.accountId], onClick = { onOpenTransaction(t.id) })
+            itemsIndexed(transactions.take(6), key = { _, it -> it.id }) { i, t ->
+                TransactionTile(
+                    t,
+                    accountNames[t.accountId],
+                    onClick = { onOpenTransaction(t.id) },
+                    modifier = Modifier.appear(entrance, "t-${t.id}", 5 + i),
+                )
             }
             item { Spacer(Modifier.height(72.dp)) }
         }
@@ -264,7 +336,7 @@ private fun HeroChip(label: String, value: String, modifier: Modifier = Modifier
     Column(
         modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(Color.White.copy(alpha = 0.15f))
+            .background(Color.White.copy(alpha = 0.09f))
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Text(label, color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
@@ -276,15 +348,15 @@ private fun HeroChip(label: String, value: String, modifier: Modifier = Modifier
 fun SectionHeader(title: String, action: String? = null, onAction: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        if (action != null) TextButton(onClick = onAction) { Text(action) }
+        if (action != null) BouncyTextButton(onClick = onAction) { Text(action) }
     }
 }
 
 /** One transaction as a row with a category badge and a coloured amount. */
 @Composable
-fun TransactionTile(t: TransactionEntity, accountName: String?, onClick: () -> Unit) {
+fun TransactionTile(t: TransactionEntity, accountName: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier.fillMaxWidth().bounceClick(0.97f, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box {

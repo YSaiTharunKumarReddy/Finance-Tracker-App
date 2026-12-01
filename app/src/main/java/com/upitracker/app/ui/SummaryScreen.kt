@@ -1,5 +1,16 @@
 package com.upitracker.app.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -78,6 +89,9 @@ fun SummaryScreen(vm: FinanceViewModel) {
     }
     val incomeColor = creditColor()
     val spentColor = MaterialTheme.colorScheme.error
+    val haptic = rememberHaptic()
+    var forward by remember { mutableStateOf(true) }
+    val entrance = rememberAppearTracker()
 
     ScreenScaffold(title = "Monthly") { padding ->
         LazyColumn(
@@ -88,22 +102,45 @@ fun SummaryScreen(vm: FinanceViewModel) {
             // Month switcher
             item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    FilledTonalIconButton(onClick = { monthIndex-- }) { Text("‹", fontSize = 22.sp) }
-                    Text(
-                        Format.month(monthIndex / 12, monthIndex % 12),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
+                    val prevSource = remember { MutableInteractionSource() }
+                    val nextSource = remember { MutableInteractionSource() }
+                    FilledTonalIconButton(
+                        onClick = { haptic(); forward = false; monthIndex-- },
+                        interactionSource = prevSource,
+                        modifier = Modifier.pressScale(prevSource, 0.85f),
+                    ) { Text("‹", fontSize = 22.sp) }
+                    // The month name slides in from the side you moved towards.
+                    AnimatedContent(
+                        targetState = monthIndex,
+                        transitionSpec = {
+                            val d = if (forward) 1 else -1
+                            (slideInHorizontally(tween(280)) { d * it / 2 } + fadeIn(tween(220))) togetherWith
+                                (slideOutHorizontally(tween(280)) { -d * it / 2 } + fadeOut(tween(180)))
+                        },
                         modifier = Modifier.weight(1f),
-                        textAlign = TextAlign.Center,
-                    )
-                    FilledTonalIconButton(onClick = { monthIndex++ }, enabled = monthIndex < currentIndex) { Text("›", fontSize = 22.sp) }
+                        label = "month",
+                    ) { idx ->
+                        Text(
+                            Format.month(idx / 12, idx % 12),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    FilledTonalIconButton(
+                        onClick = { haptic(); forward = true; monthIndex++ },
+                        enabled = monthIndex < currentIndex,
+                        interactionSource = nextSource,
+                        modifier = Modifier.pressScale(nextSource, 0.85f),
+                    ) { Text("›", fontSize = 22.sp) }
                 }
             }
             // In / out / net tiles
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatTile("⬇", "Money in", Format.money(income), incomeColor, Modifier.weight(1f))
-                    StatTile("⬆", "Money out", Format.money(spentTotal), spentColor, Modifier.weight(1f))
+                Row(Modifier.appear(entrance, "tiles", 0), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    StatTile("⬇", "Money in", Format.money(animatedPaise(income)), incomeColor, Modifier.weight(1f))
+                    StatTile("⬆", "Money out", Format.money(animatedPaise(spentTotal)), spentColor, Modifier.weight(1f))
                 }
             }
             item {
@@ -111,23 +148,24 @@ fun SummaryScreen(vm: FinanceViewModel) {
                 StatTile(
                     if (net >= 0) "🟢" else "🔴",
                     "Net this month · ${monthTx.size} transactions",
-                    (if (net >= 0) "+ " else "− ") + Format.money(kotlin.math.abs(net)),
+                    (if (net >= 0) "+ " else "− ") + Format.money(animatedPaise(kotlin.math.abs(net))),
                     if (net >= 0) incomeColor else spentColor,
-                    Modifier.fillMaxWidth(),
+                    Modifier.appear(entrance, "net", 1).fillMaxWidth(),
                 )
             }
             // Donut by category
             item {
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.appear(entrance, "donut", 2).fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
                     Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("Where the money went", style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth())
                         Spacer(Modifier.height(12.dp))
                         DonutChart(
                             slices = slices,
                             centerTop = if (slices.isEmpty()) "No spending" else "Spent",
-                            centerBottom = Format.money(spentTotal),
+                            centerBottom = Format.money(animatedPaise(spentTotal)),
                             modifier = Modifier.size(200.dp),
                             thickness = 28.dp,
+                            animationKey = monthIndex,
                         )
                     }
                 }
@@ -136,7 +174,7 @@ fun SummaryScreen(vm: FinanceViewModel) {
             items(byCategory, key = { "c-" + it.first }) { (category, amount, count) ->
                 val style = CategoryStyles.of(category)
                 val fraction = if (spentTotal == 0L) 0f else amount.toFloat() / spentTotal
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.appear(entrance, "c-$monthIndex-$category", 3), verticalAlignment = Alignment.CenterVertically) {
                     CategoryAvatar(category, 40.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
@@ -145,7 +183,7 @@ fun SummaryScreen(vm: FinanceViewModel) {
                             Text(Format.money(amount), fontWeight = FontWeight.SemiBold)
                         }
                         Spacer(Modifier.height(4.dp))
-                        ColorBar(fraction, style.color, Modifier.fillMaxWidth())
+                        ColorBar(fraction, style.color, Modifier.fillMaxWidth(), animationKey = monthIndex)
                         Text(
                             "${(fraction * 100).toInt()}% · $count ${if (count == 1) "payment" else "payments"}",
                             style = MaterialTheme.typography.labelSmall,
@@ -156,7 +194,7 @@ fun SummaryScreen(vm: FinanceViewModel) {
             }
             // Six-month trend
             item {
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
                     Column(Modifier.padding(16.dp)) {
                         Text("Last 6 months", style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(4.dp))
@@ -165,7 +203,7 @@ fun SummaryScreen(vm: FinanceViewModel) {
                             LegendDot(spentColor, "Out")
                         }
                         Spacer(Modifier.height(12.dp))
-                        MonthBars(bars, incomeColor, spentColor, Modifier.fillMaxWidth().height(160.dp))
+                        MonthBars(bars, incomeColor, spentColor, Modifier.fillMaxWidth().height(160.dp), animationKey = monthIndex)
                     }
                 }
             }

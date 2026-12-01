@@ -1,5 +1,6 @@
 package com.upitracker.app.ui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -63,12 +64,12 @@ fun SettingsScreen(vm: FinanceViewModel) {
                     "New bank SMS are imported automatically whenever you open the app, and in the background every few minutes.",
             ) {
                 if (!hasSms) {
-                    Button(onClick = {
+                    BouncyButton(onClick = {
                         smsLauncher.launch(arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS))
                     }) { Text("Allow SMS") }
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Button(onClick = { vm.importSms(90) }, enabled = !importing) { Text("Re-scan last 90 days") }
+                        BouncyButton(onClick = { vm.importSms(90) }, enabled = !importing) { Text("Re-scan last 90 days") }
                         if (importing) {
                             Spacer(Modifier.padding(start = 12.dp))
                             CircularProgressIndicator()
@@ -80,7 +81,7 @@ fun SettingsScreen(vm: FinanceViewModel) {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
                         Text(it)
-                        OutlinedButton(onClick = { vm.clearMessage() }) { Text("OK") }
+                        BouncyOutlinedButton(onClick = { vm.clearMessage() }) { Text("OK") }
                     }
                 }
             }
@@ -90,7 +91,7 @@ fun SettingsScreen(vm: FinanceViewModel) {
                 body = "Reads payment notifications from Google Pay, PhonePe, Paytm, BHIM, CRED and MobiKwik to get payee names. " +
                     "Turn on \"UPI Tracker\" on the next screen.",
             ) {
-                Button(onClick = { Permissions.openNotificationAccess(context) }) {
+                BouncyButton(onClick = { Permissions.openNotificationAccess(context) }) {
                     Text(if (notificationAccess) "Notification access settings" else "Turn on notification access")
                 }
             }
@@ -103,8 +104,8 @@ fun SettingsScreen(vm: FinanceViewModel) {
                         "Then allow Autostart, and in App info › Battery saver choose \"No restrictions\".",
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { Permissions.openMiuiAutostart(context) }) { Text("Autostart") }
-                        OutlinedButton(onClick = { Permissions.openAppDetails(context) }) { Text("App info") }
+                        BouncyOutlinedButton(onClick = { Permissions.openMiuiAutostart(context) }) { Text("Autostart") }
+                        BouncyOutlinedButton(onClick = { Permissions.openAppDetails(context) }) { Text("App info") }
                     }
                 }
             }
@@ -125,7 +126,7 @@ fun SettingsScreen(vm: FinanceViewModel) {
 
 @Composable
 private fun SetupCard(title: String, done: Boolean?, body: String, actions: @Composable () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.appear().fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))

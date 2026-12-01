@@ -148,23 +148,34 @@ fun DonutChart(
     centerBottom: String,
     modifier: Modifier = Modifier,
     thickness: Dp = 22.dp,
+    animationKey: Any? = Unit,
 ) {
     val total = slices.sumOf { it.value }.coerceAtLeast(1)
     val emptyColor = MaterialTheme.colorScheme.surfaceVariant
+    val progress = rememberDrawIn(animationKey, durationMs = 900)
     Box(modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val stroke = thickness.toPx()
             val diameter = size.minDimension - stroke
             val topLeft = Offset((size.width - diameter) / 2, (size.height - diameter) / 2)
             val arcSize = Size(diameter, diameter)
-            if (slices.isEmpty()) {
-                drawArc(emptyColor, 0f, 360f, false, topLeft, arcSize, style = Stroke(stroke))
-            } else {
-                var start = -90f
+            drawArc(emptyColor, 0f, 360f, false, topLeft, arcSize, style = Stroke(stroke))
+            if (slices.isNotEmpty()) {
+                // Slices sweep in clockwise, one after another, and the ring turns slightly as it fills.
+                val budget = 360f * progress
+                var start = -90f - 30f * (1f - progress)
+                var used = 0f
                 slices.forEach { slice ->
                     val sweep = 360f * slice.value / total
-                    drawArc(slice.color, start, (sweep - 1.5f).coerceAtLeast(0.5f), false, topLeft, arcSize, style = Stroke(stroke))
+                    val visible = (budget - used).coerceIn(0f, sweep)
+                    if (visible > 0f) {
+                        drawArc(
+                            slice.color, start, (visible - 1.5f).coerceAtLeast(0.5f), false, topLeft, arcSize,
+                            style = Stroke(stroke),
+                        )
+                    }
                     start += sweep
+                    used += sweep
                 }
             }
         }
@@ -179,16 +190,25 @@ data class BarGroup(val label: String, val income: Long, val spent: Long, val hi
 
 /** Side-by-side in/out bars per month. */
 @Composable
-fun MonthBars(groups: List<BarGroup>, incomeColor: Color, spentColor: Color, modifier: Modifier = Modifier) {
+fun MonthBars(
+    groups: List<BarGroup>,
+    incomeColor: Color,
+    spentColor: Color,
+    modifier: Modifier = Modifier,
+    animationKey: Any? = Unit,
+) {
+    val grow = rememberDrawIn(animationKey, durationMs = 700)
     val max = groups.maxOfOrNull { maxOf(it.income, it.spent) }?.coerceAtLeast(1) ?: 1
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
     Column(modifier) {
         Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.SpaceEvenly) {
-            groups.forEach { g ->
+            groups.forEachIndexed { i, g ->
                 Canvas(Modifier.width(28.dp).fillMaxHeight()) {
+                    // Bars rise left to right, each a little after the previous one.
+                    val local = ((grow * (groups.size + 2) - i) / 3f).coerceIn(0f, 1f)
                     val barW = size.width / 2 - 2.dp.toPx()
-                    val hIn = size.height * g.income / max
-                    val hOut = size.height * g.spent / max
+                    val hIn = size.height * g.income / max * local
+                    val hOut = size.height * g.spent / max * local
                     val alpha = if (g.highlighted) 1f else 0.45f
                     drawRoundRect(
                         incomeColor.copy(alpha = alpha), Offset(0f, size.height - hIn), Size(barW, hIn),
@@ -219,9 +239,10 @@ fun MonthBars(groups: List<BarGroup>, incomeColor: Color, spentColor: Color, mod
 
 /** Thin coloured progress bar. */
 @Composable
-fun ColorBar(fraction: Float, color: Color, modifier: Modifier = Modifier) {
+fun ColorBar(fraction: Float, color: Color, modifier: Modifier = Modifier, animationKey: Any? = Unit) {
+    val grow = rememberDrawIn(animationKey, durationMs = 700, delayMs = 150)
     Box(modifier.height(8.dp).clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.15f))) {
-        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(50)).background(color))
+        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f) * grow).fillMaxHeight().clip(RoundedCornerShape(50)).background(color))
     }
 }
 

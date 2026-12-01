@@ -2,6 +2,8 @@
 
 package com.upitracker.app.ui
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -57,14 +59,22 @@ fun TransactionsScreen(vm: FinanceViewModel, onOpen: (Long) -> Unit, onAdd: () -
         }
     val grouped = shown.groupBy { Format.date(it.timestamp) }
     val reviewCount = transactions.count { !it.reviewed }
+    val entrance = rememberAppearTracker()
+    val order = remember(shown) { shown.withIndex().associate { it.value.id to it.index } }
+    val haptic = rememberHaptic()
 
     ScreenScaffold(
         title = "Transactions",
         actions = {
-            if (reviewCount > 0) TextButton(onClick = { vm.markAllReviewed() }) { Text("Mark all OK") }
+            if (reviewCount > 0) BouncyTextButton(onClick = { vm.markAllReviewed() }) { Text("Mark all OK") }
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = onAdd) { Icon(Icons.Filled.Add, contentDescription = "Add transaction") }
+            val fabSource = remember { MutableInteractionSource() }
+            FloatingActionButton(
+                onClick = { haptic(); onAdd() },
+                interactionSource = fabSource,
+                modifier = Modifier.pressScale(fabSource, 0.88f),
+            ) { Icon(Icons.Filled.Add, contentDescription = "Add transaction") }
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
@@ -76,8 +86,22 @@ fun TransactionsScreen(vm: FinanceViewModel, onOpen: (Long) -> Unit, onAdd: () -
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             )
             Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = !onlyReview, onClick = { onlyReview = false }, label = { Text("All") })
-                FilterChip(selected = onlyReview, onClick = { onlyReview = true }, label = { Text("To check ($reviewCount)") })
+                val allSource = remember { MutableInteractionSource() }
+                val checkSource = remember { MutableInteractionSource() }
+                FilterChip(
+                    selected = !onlyReview,
+                    onClick = { haptic(); onlyReview = false },
+                    label = { Text("All") },
+                    interactionSource = allSource,
+                    modifier = Modifier.pressScale(allSource, 0.9f),
+                )
+                FilterChip(
+                    selected = onlyReview,
+                    onClick = { haptic(); onlyReview = true },
+                    label = { Text("To check ($reviewCount)") },
+                    interactionSource = checkSource,
+                    modifier = Modifier.pressScale(checkSource, 0.9f),
+                )
             }
             if (shown.isEmpty()) {
                 Text(
@@ -97,7 +121,12 @@ fun TransactionsScreen(vm: FinanceViewModel, onOpen: (Long) -> Unit, onAdd: () -
                         )
                     }
                     items(list, key = { it.id }) { t ->
-                        TransactionTile(t, accountNames[t.accountId], onClick = { onOpen(t.id) })
+                        TransactionTile(
+                            t,
+                            accountNames[t.accountId],
+                            onClick = { onOpen(t.id) },
+                            modifier = Modifier.appear(entrance, t.id, order[t.id] ?: 99),
+                        )
                     }
                 }
             }

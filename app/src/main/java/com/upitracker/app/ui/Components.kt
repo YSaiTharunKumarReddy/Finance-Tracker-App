@@ -78,7 +78,7 @@ fun <T> Picker(
 ) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
-        OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+        BouncyOutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
             Text("$label: " + (selected?.let(optionLabel) ?: "Choose"))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {

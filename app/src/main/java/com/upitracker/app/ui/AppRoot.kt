@@ -1,6 +1,18 @@
 package com.upitracker.app.ui
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.DateRange
@@ -47,6 +59,13 @@ private fun NavHostController.navigateToTab(route: String) {
     }
 }
 
+/** +1 when moving to a tab on the right, -1 to the left, 0 when either side is not a tab. */
+private fun tabDirection(from: String?, to: String?): Int {
+    val a = tabs.indexOfFirst { it.route == from }
+    val b = tabs.indexOfFirst { it.route == to }
+    return if (a < 0 || b < 0 || a == b) 0 else if (b > a) 1 else -1
+}
+
 @Composable
 fun AppRoot() {
     val vm: FinanceViewModel = viewModel()
@@ -56,16 +75,33 @@ fun AppRoot() {
     val backStack by nav.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
     val showBar = tabs.any { it.route == currentRoute }
+    val haptic = rememberHaptic()
 
     Scaffold(
         bottomBar = {
             if (showBar) {
                 NavigationBar {
                     tabs.forEach { tab ->
+                        val selected = currentRoute == tab.route
+                        // The chosen tab's icon pops up with a bouncy spring.
+                        val scale by animateFloatAsState(
+                            if (selected) 1.22f else 1f,
+                            spring(dampingRatio = 0.35f, stiffness = 500f),
+                            label = "tab-icon",
+                        )
                         NavigationBarItem(
-                            selected = currentRoute == tab.route,
-                            onClick = { nav.navigateToTab(tab.route) },
-                            icon = { Icon(tab.icon, contentDescription = null) },
+                            selected = selected,
+                            onClick = {
+                                if (!selected) haptic()
+                                nav.navigateToTab(tab.route)
+                            },
+                            icon = {
+                                Icon(
+                                    tab.icon,
+                                    contentDescription = null,
+                                    modifier = Modifier.graphicsLayer { scaleX = scale; scaleY = scale },
+                                )
+                            },
                             label = { Text(tab.label) },
                         )
                     }
@@ -73,7 +109,29 @@ fun AppRoot() {
             }
         },
     ) { padding ->
-        NavHost(nav, startDestination = "home", modifier = Modifier.padding(padding)) {
+        NavHost(
+            nav,
+            startDestination = "home",
+            modifier = Modifier.padding(padding),
+            enterTransition = {
+                val dir = tabDirection(initialState.destination.route, targetState.destination.route)
+                if (dir == 0) {
+                    // Detail screens rise from below.
+                    slideInVertically(tween(320, easing = FastOutSlowInEasing)) { it / 6 } + fadeIn(tween(260))
+                } else {
+                    slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) { dir * it / 4 } + fadeIn(tween(240))
+                }
+            },
+            exitTransition = {
+                val dir = tabDirection(initialState.destination.route, targetState.destination.route)
+                if (dir == 0) fadeOut(tween(200))
+                else slideOutHorizontally(tween(300, easing = FastOutSlowInEasing)) { -dir * it / 4 } + fadeOut(tween(180))
+            },
+            popEnterTransition = { fadeIn(tween(240)) + scaleIn(tween(300), initialScale = 0.96f) },
+            popExitTransition = {
+                slideOutVertically(tween(260, easing = FastOutSlowInEasing)) { it / 6 } + fadeOut(tween(220))
+            },
+        ) {
             composable("home") {
                 HomeScreen(
                     vm = vm,
