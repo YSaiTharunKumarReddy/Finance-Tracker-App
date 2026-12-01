@@ -29,6 +29,8 @@ class SmsReceiver : BroadcastReceiver() {
                     // Use the time the phone received it, which is what the SMS inbox stores too.
                     SmsCapture.process(appContext, sender, body, System.currentTimeMillis())
                 }
+                // Pick up anything else that arrived while the app wasn't running.
+                SmsSync.syncNew(appContext, "sms-broadcast")
             } catch (e: Exception) {
                 Log.e("UpiSmsReceiver", "Could not record SMS", e)
             } finally {

@@ -59,7 +59,8 @@ fun SettingsScreen(vm: FinanceViewModel) {
                 title = "💬  Bank SMS",
                 done = hasSms,
                 body = "Your bank sends an SMS for every UPI payment, with the account number and usually the balance. " +
-                    "This is the most reliable source. Messages are read on this phone only.",
+                    "This is the most reliable source. Messages are read on this phone only. " +
+                    "New bank SMS are imported automatically whenever you open the app, and in the background every few minutes.",
             ) {
                 if (!hasSms) {
                     Button(onClick = {
@@ -67,7 +68,7 @@ fun SettingsScreen(vm: FinanceViewModel) {
                     }) { Text("Allow SMS") }
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Button(onClick = { vm.importSms(90) }, enabled = !importing) { Text("Import last 90 days") }
+                        Button(onClick = { vm.importSms(90) }, enabled = !importing) { Text("Re-scan last 90 days") }
                         if (importing) {
                             Spacer(Modifier.padding(start = 12.dp))
                             CircularProgressIndicator()
@@ -97,8 +98,9 @@ fun SettingsScreen(vm: FinanceViewModel) {
                 SetupCard(
                     title = "🛡️  Keep running on MIUI",
                     done = null,
-                    body = "Xiaomi, Redmi and Poco phones stop background apps. Allow Autostart for UPI Tracker, then in App info › " +
-                        "Battery saver choose \"No restrictions\". Without this, payments may be missed while the app is closed.",
+                    body = "Xiaomi, Redmi and Poco phones block bank SMS and background apps by default. In App info › Other permissions, " +
+                        "set \"Notification SMS\" (or \"Read notification SMS\") to Allow, otherwise bank SMS are hidden from the app. " +
+                        "Then allow Autostart, and in App info › Battery saver choose \"No restrictions\".",
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { Permissions.openMiuiAutostart(context) }) { Text("Autostart") }

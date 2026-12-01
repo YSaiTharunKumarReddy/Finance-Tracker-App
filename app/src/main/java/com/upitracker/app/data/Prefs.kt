@@ -17,4 +17,9 @@ class Prefs(context: Context) {
     var syncBalanceFromSms: Boolean
         get() = sp.getBoolean("sync_balance_from_sms", true)
         set(value) = sp.edit().putBoolean("sync_balance_from_sms", value).apply()
+
+    /** Time of the last automatic SMS inbox scan; 0 = never (first scan looks back 90 days). */
+    var lastSmsSyncAt: Long
+        get() = sp.getLong("last_sms_sync_at", 0L)
+        set(value) = sp.edit().putLong("last_sms_sync_at", value).apply()
 }

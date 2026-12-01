@@ -21,6 +21,26 @@ import kotlinx.coroutines.launch
 class PaymentNotificationListener : NotificationListenerService() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var inboxObserver: SmsInboxObserver? = null
+
+    /**
+     * Android keeps this service running while notification access is on, so it is also where the
+     * app watches the SMS inbox for new bank messages.
+     */
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        if (inboxObserver == null) {
+            inboxObserver = SmsInboxObserver(applicationContext, scope).also { it.register() }
+        }
+        scope.launch { SmsSync.syncNew(applicationContext, "listener-start") }
+        SmsSyncWorker.schedule(applicationContext)
+    }
+
+    override fun onListenerDisconnected() {
+        inboxObserver?.unregister()
+        inboxObserver = null
+        super.onListenerDisconnected()
+    }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         val appName = UpiApps.PACKAGES[sbn.packageName] ?: return
@@ -58,6 +78,8 @@ class PaymentNotificationListener : NotificationListenerService() {
     }
 
     override fun onDestroy() {
+        inboxObserver?.unregister()
+        inboxObserver = null
         scope.cancel()
         super.onDestroy()
     }

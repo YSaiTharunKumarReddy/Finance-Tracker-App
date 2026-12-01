@@ -50,6 +50,8 @@ private fun NavHostController.navigateToTab(route: String) {
 @Composable
 fun AppRoot() {
     val vm: FinanceViewModel = viewModel()
+    // Import new bank SMS every time the app is opened or brought back; no refresh button needed.
+    rememberOnResume { vm.autoSync() }
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route

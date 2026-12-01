@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.upitracker.app.capture.SmsCapture
+import com.upitracker.app.capture.SmsSync
+import com.upitracker.app.capture.SmsSyncWorker
 import com.upitracker.app.data.AccountEntity
 import com.upitracker.app.data.AccountWithBalance
 import com.upitracker.app.data.Prefs
@@ -35,6 +37,14 @@ class FinanceViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _importing = MutableStateFlow(false)
     val importing: StateFlow<Boolean> = _importing.asStateFlow()
+
+    /** Called whenever the app comes to the foreground: imports new bank SMS automatically. */
+    fun autoSync() {
+        viewModelScope.launch(Dispatchers.IO) {
+            SmsSync.syncNew(getApplication(), "app-open")
+            SmsSyncWorker.schedule(getApplication())
+        }
+    }
 
     suspend fun loadTransaction(id: Long): TransactionEntity? = repo.getTransaction(id)
     suspend fun loadAccount(id: Long): AccountEntity? = repo.getAccount(id)

@@ -72,6 +72,47 @@ run_flow() {
 run_flow no
 run_flow yes
 
+# ---- Auto-import: a bank SMS arrives while the app is closed and shows up without tapping import ----
+auto_import_test() {
+  local body="Dear UPI user A/C X1234 debited by 250.0 on date 29Nov26 trf to RAMESH KUMAR Refno 432112345678. If not u? call 1800111109. -SBI"
+  adb shell cmd uimode night no
+  adb shell pm grant "$PKG" android.permission.READ_SMS
+  adb shell pm grant "$PKG" android.permission.RECEIVE_SMS
+  adb shell cmd notification allow_listener "$PKG/$PKG.capture.PaymentNotificationListener" || true
+  # Open once so the background parts start, then leave the app.
+  adb shell am start -W -n "$PKG/.MainActivity" > /dev/null
+  sleep 4
+  adb shell input keyevent KEYCODE_HOME
+  sleep 2
+  adb logcat -c
+  echo ">> sending bank SMS to the emulator"
+  adb emu sms send VM-SBIUPI "$body" || true
+  sleep 8
+  if ! adb shell content query --uri content://sms/inbox --projection address:body | grep -q "RAMESH KUMAR"; then
+    echo ">> modem SMS not in inbox, inserting directly"
+    adb shell content insert --uri content://sms/inbox --bind address:s:VM-SBIUPI \
+      --bind "body:s:'$body'" --bind date:l:$(( $(date +%s) * 1000 )) --bind read:i:0 || true
+    sleep 6
+  fi
+  if ! adb shell content query --uri content://sms/inbox --projection address:body | grep -q "RAMESH KUMAR"; then
+    echo "!! SKIP: could not put a test SMS in the emulator inbox"
+    return
+  fi
+  echo "===== Sync log while app was in background ====="
+  adb logcat -d -s UpiSmsSync | tail -20
+  if adb logcat -d -s UpiSmsSync | grep -qE "(inbox-change|sms-broadcast).*added 1"; then
+    echo "OK: SMS imported in the background"
+  else
+    echo "!! NOTE: no background import logged (app-open sync should still catch it)"
+  fi
+  adb shell am start -W -n "$PKG/.MainActivity" > /dev/null
+  sleep 4
+  show "auto-1-home-after-sms"; expect "250"
+  adb shell input swipe 500 1800 500 600 400; adb shell input swipe 500 1800 500 600 400
+  show "auto-2-home-recent";    expect "RAMESH KUMAR"
+}
+auto_import_test
+
 echo "===== CRASHES / ERRORS ====="
 adb logcat -d | grep -E "AndroidRuntime|FATAL" | head -60 || true
 adb logcat -d > screens/logcat.txt

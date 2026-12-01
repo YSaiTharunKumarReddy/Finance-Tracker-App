@@ -35,8 +35,10 @@ object SmsCapture {
     data class ImportSummary(val added: Int, val merged: Int, val scanned: Int)
 
     /** Reads the SMS inbox for the last [days] days, oldest first so balances settle on the latest SMS. */
-    suspend fun importHistory(context: Context, days: Int): ImportSummary {
-        val since = System.currentTimeMillis() - days * 24L * 60 * 60 * 1000
+    suspend fun importHistory(context: Context, days: Int): ImportSummary =
+        importSince(context, System.currentTimeMillis() - days * 24L * 60 * 60 * 1000)
+
+    suspend fun importSince(context: Context, since: Long): ImportSummary {
         var added = 0
         var merged = 0
         var scanned = 0
